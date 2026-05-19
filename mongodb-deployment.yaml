@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+    name: mongodb-deployment
+    labels:
+        app: mongodb
+    
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: mongodb
+    template:
+        metadata:
+            labels:
+                app: mongodb
+        spec:
+            containers:
+            -   name: mongodb
+                image: mongo 
+                ports:
+                -   containerPort: 27017 # default mongo db port
+                # we use this to reference the value of secret to here
+                env:
+                -   name: MONGO_INITDB_ROOT_USERNAME
+                    valueFrom:
+                        secretKeyRef:
+                            name: mongodb-secret  #secret  name
+                            key: mongo-root-username # the key from which it will take value in secret
+                -   name: MONGO_INITDB_ROOT_PASSWORD
+                    valueFrom:
+                        secretKeyRef:
+                            name: mongodb-secret
+                            key: mongo-root-password
+---
+apiVersion: v1
+kind: Service
+
+metadata:
+    name: mongodb-service 
+# Kubernetes resource names must follow DNS-1035 rules — all lowercase, no uppercase letters allowed.
+# mongodb-service
+spec:
+    selector:   #you do not need matchlabels in service file 
+        app: mongodb
+
+    ports:
+    -   protocol: TCP
+        port: 27017
+        targetPort: 27017
